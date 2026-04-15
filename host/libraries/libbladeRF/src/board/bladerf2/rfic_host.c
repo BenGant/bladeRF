@@ -25,6 +25,7 @@
 
 #include "ad936x_helpers.h"
 #include "bladerf2_common.h"
+#include "platform.h"
 #include "board/board.h"
 #include "common.h"
 #include "helpers/wallclock.h"
@@ -95,8 +96,32 @@ static int _rfic_host_initialize(struct bladerf *dev)
                 (void *)&bladerf2_rfic_init_params_fastagc_burst :
                 (void *)&bladerf2_rfic_init_params;
 
+    /* Wire bladerf device pointer and platform ops into the init params.
+     * The init params are global structs (one per RFIC variant) that hold
+     * compile-time constants; the runtime-specific fields are set here. */
+    {
+        static struct axi_adc_init bladerf_adc_init = { .name = "bladeRF2-ADC" };
+        AD9361_InitParam *p = (AD9361_InitParam *)board_data->rfic_init_params;
+
+        p->spi_param.platform_ops    = &bladerf_spi_ops;
+        p->spi_param.extra           = dev;
+
+        p->gpio_resetb.platform_ops  = &bladerf_gpio_ops;
+        p->gpio_resetb.extra         = dev;
+        p->gpio_sync.platform_ops    = &bladerf_gpio_ops;
+        p->gpio_sync.extra           = dev;
+        p->gpio_cal_sw1.platform_ops = &bladerf_gpio_ops;
+        p->gpio_cal_sw1.extra        = dev;
+        p->gpio_cal_sw2.platform_ops = &bladerf_gpio_ops;
+        p->gpio_cal_sw2.extra        = dev;
+
+        bladerf_adc_init.extra       = dev;
+        p->rx_adc_init               = &bladerf_adc_init;
+        p->tx_dac_init               = NULL;
+    }
+
     /* Initialize AD9361 */
-    CHECK_AD936X(ad9361_init(&phy, (AD9361_InitParam *)board_data->rfic_init_params, dev));
+    CHECK_AD936X(ad9361_init(&phy, (AD9361_InitParam *)board_data->rfic_init_params));
 
     if (NULL == phy || NULL == phy->pdata) {
         RETURN_ERROR_STATUS("ad9361_init struct initialization",
@@ -178,7 +203,7 @@ static int _rfic_host_deinitialize(struct bladerf *dev)
     CHECK_STATUS(dev->backend->rffe_control_write(dev, reg));
 
     if (NULL != board_data->phy) {
-        CHECK_STATUS(ad9361_deinit(board_data->phy));
+        CHECK_STATUS(ad9361_remove(board_data->phy));
         board_data->phy = NULL;
     }
 

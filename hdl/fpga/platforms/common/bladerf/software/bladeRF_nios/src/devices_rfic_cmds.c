@@ -32,6 +32,9 @@
 #include "ad936x_helpers.h"
 #include "devices_rfic.h"
 
+/* Declared in platform_bladerf2_headless/platform.h — included separately by libad936x */
+extern void bladerf_nios_rfic_setup_params(AD9361_InitParam *p);
+
 extern AD9361_InitParam bladerf2_rfic_init_params;
 extern AD9361_RXFIRConfig bladerf2_rfic_rx_fir_config;
 extern AD9361_TXFIRConfig bladerf2_rfic_tx_fir_config;
@@ -103,7 +106,7 @@ static bool _rfic_deinitialize(struct rfic_state *state)
 
     /* Deinitialize AD9361 */
     if (NULL != state->phy) {
-        CHECK_BOOL(ad9361_deinit(state->phy));
+        CHECK_BOOL(ad9361_remove(state->phy));
         state->phy = NULL;
     }
 
@@ -146,12 +149,15 @@ static bool _rfic_initialize(struct rfic_state *state)
         usleep(1000);
         _reset_rfic(false);
 
-        CHECK_BOOL(ad9361_init(&state->phy, init_param, NULL));
+        /* Wire up platform ops (SPI/GPIO vtables, rx_adc_init) */
+        bladerf_nios_rfic_setup_params(init_param);
+
+        CHECK_BOOL(ad9361_init(&state->phy, init_param));
 
         if (NULL == state->phy || NULL == state->phy->pdata) {
             /* Oh no */
             DBG("%s: ad9361_init failed silently\n", __FUNCTION__);
-            ad9361_deinit(state->phy);
+            ad9361_remove(state->phy);
             state->phy = NULL;
             return false;
         }

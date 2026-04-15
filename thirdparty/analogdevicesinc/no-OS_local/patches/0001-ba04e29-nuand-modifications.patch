@@ -1,0 +1,21 @@
+--- a/no-OS/src/ad9361_util.h
++++ b/no-OS/src/ad9361_util.h
+@@ -68,9 +68,18 @@
+ 	uint8_t 		id_no;
+ };
+ 
++#ifdef NUAND_MODIFICATIONS
++#include "adc_core.h"
++#include "dac_core.h"
++#endif /* NUAND_MODIFICATIONS */
++
+ struct axiadc_state {
+ 	struct ad9361_rf_phy	*phy;
+ 	uint32_t				pcore_version;
++#ifdef NUAND_MODIFICATIONS
++	struct dds_state		dac_dds_state;
++	void					*userdata;
++#endif /* NUAND_MODIFICATIONS */
+ };
+ 
+ struct axiadc_chip_info {

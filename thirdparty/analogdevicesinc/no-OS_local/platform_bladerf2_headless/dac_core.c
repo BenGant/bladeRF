@@ -45,7 +45,7 @@
 
 #include "dac_core.h"
 #include "platform.h"
-#include "util.h"
+#include "ad9361_util.h"
 
 /******************************************************************************/
 /********************** Macros and Constants Definitions **********************/

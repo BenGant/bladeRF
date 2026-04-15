@@ -38,7 +38,8 @@ INC_DIRS            += $(LIBAD936X_BUILDDIR) \
                        ../$(LIBAD936X_DIR)/include \
                        ../../../../../../host/common/include \
                        ../../../../../../host/build/common/thirdparty/ad936x/ \
-                       ../../../../../../thirdparty/analogdevicesinc/no-OS_local/platform_bladerf2/
+                       ../../../../../../thirdparty/analogdevicesinc/no-OS/include \
+                       ../../../../../../thirdparty/analogdevicesinc/no-OS_local/platform_bladerf2_headless/
 
 LIB_DIRS            += $(LIBAD936X_BUILDDIR)
 LDDEPS              += $(LIBAD936X_BUILDDIR)/libad936x.a
@@ -60,7 +61,7 @@ include $(BLADERF_COMMON_DIR)/Makefile
 
 # if any source file changes, re-run cmake so that patching, etc, occurs
 LIBAD936X_MAKE_DEP  :=  ../../../../ip/analogdevicesinc/no_OS/CMakeLists.txt \
-                        ../../../../../../thirdparty/analogdevicesinc/no-OS/ad9361/sw/* \
+                        ../../../../../../thirdparty/analogdevicesinc/no-OS/drivers/rf-transceiver/ad9361/* \
                         ../../../../../../thirdparty/analogdevicesinc/no-OS_local/patches/* \
                         ../../../../../../thirdparty/analogdevicesinc/no-OS_local/platform_bladerf2_headless/*
 

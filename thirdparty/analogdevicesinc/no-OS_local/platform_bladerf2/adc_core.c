@@ -45,7 +45,7 @@
 
 #include "adc_core.h"
 #include "platform.h"
-#include "util.h"
+#include "ad9361_util.h"
 
 /***************************************************************************//**
  * @brief adc_read

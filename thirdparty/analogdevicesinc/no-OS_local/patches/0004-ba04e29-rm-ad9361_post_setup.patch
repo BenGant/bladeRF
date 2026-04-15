@@ -1,0 +1,32 @@
+--- a/no-OS/src/ad9361_conv.c	2026-04-15 09:55:06.131626146 +0300
++++ b/no-OS/src/ad9361_conv.c	2026-04-15 11:21:20.908015503 +0300
+@@ -584,6 +584,7 @@
+ 	return ret;
+ }
+ 
++#ifndef NUAND_MODIFICATIONS
+ /**
+ * Setup the AD9361 device.
+ * @param phy The AD9361 state structure.
+@@ -650,6 +651,7 @@
+ 
+ 	return ret;
+ }
++#endif /* !NUAND_MODIFICATIONS */
+ #else
+ /**
+  * HDL loopback enable/disable.
+@@ -675,6 +677,7 @@
+ 	return 0;
+ }
+ 
++#ifndef NUAND_MODIFICATIONS
+ /**
+ * Setup the AD9361 device.
+ * @param phy The AD9361 state structure.
+@@ -684,4 +687,5 @@
+ {
+ 	return 0;
+ }
++#endif /* !NUAND_MODIFICATIONS */
+ #endif

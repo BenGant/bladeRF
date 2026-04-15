@@ -1,14 +1,14 @@
---- a/ad9361/sw/ad9361.c	2018-10-11 13:41:55.693429324 -0400
-+++ b/ad9361/sw/ad9361.c	2018-10-11 15:23:09.688625891 -0400
-@@ -5614,6 +5614,7 @@
- 	return ad9361_verify_fir_filter_coef(phy, dest, ntaps, coef);
+--- a/no-OS/src/ad9361.c
++++ b/no-OS/src/ad9361.c
+@@ -5888,6 +5888,7 @@
+ 	return ret;
  }
  
 +#ifndef NUAND_MODIFICATIONS
  /**
   * Parse the FIR filter file/buffer.
   * @param phy The AD9361 state structure.
-@@ -5785,6 +5786,7 @@
+@@ -6060,6 +6061,7 @@
  
  	return size;
  }

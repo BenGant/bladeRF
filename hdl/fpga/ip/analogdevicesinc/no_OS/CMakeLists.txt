@@ -36,8 +36,14 @@ set(LIBAD936X_PATCH_DIR "${LIBAD936X_LOCAL_DIR}/patches")
 # Platform files
 set(LIBAD936X_PLATFORM_DIR "${LIBAD936X_LOCAL_DIR}/platform_bladerf2_headless")
 
-# Upstream source (clean)
-set(LIBAD936X_UPSTREAM_DIR "${LIBAD936X_LOCAL_DIR}/../no-OS/ad9361/sw")
+# Upstream source (clean) — new no-OS layout: drivers/rf-transceiver/ad9361/
+set(LIBAD936X_UPSTREAM_DIR "${LIBAD936X_LOCAL_DIR}/../no-OS/drivers/rf-transceiver/ad9361")
+# no-OS include directory (no_os_spi.h, no_os_gpio.h, etc.)
+set(LIBAD936X_NOOS_INCLUDE_DIR "${LIBAD936X_LOCAL_DIR}/../no-OS/include")
+# no-OS HAL API directory (no_os_gpio.c, no_os_spi.c)
+set(LIBAD936X_NOOS_API_DIR "${LIBAD936X_LOCAL_DIR}/../no-OS/drivers/api")
+# no-OS util directory (no_os_util.c, no_os_mutex.c)
+set(LIBAD936X_NOOS_UTIL_DIR "${LIBAD936X_LOCAL_DIR}/../no-OS/util")
 # Upstream source (patched)
 set(LIBAD936X_UPSTREAM_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}")
 
@@ -59,7 +65,11 @@ add_library(ad936x STATIC
     ${LIBAD936X_UPSTREAM_BUILD_DIR}/ad9361.c
     ${LIBAD936X_UPSTREAM_BUILD_DIR}/ad9361_api.c
     ${LIBAD936X_UPSTREAM_BUILD_DIR}/ad9361_conv.c
-    ${LIBAD936X_UPSTREAM_BUILD_DIR}/util.c
+    ${LIBAD936X_UPSTREAM_BUILD_DIR}/ad9361_util.c
+    ${LIBAD936X_NOOS_API_DIR}/no_os_gpio.c
+    ${LIBAD936X_NOOS_API_DIR}/no_os_spi.c
+    ${LIBAD936X_NOOS_UTIL_DIR}/no_os_util.c
+    ${LIBAD936X_NOOS_UTIL_DIR}/no_os_mutex.c
     ${LIBAD936X_PLATFORM_DIR}/platform.c
     ${LIBAD936X_PLATFORM_DIR}/adc_core.c
     ${LIBAD936X_PLATFORM_DIR}/dac_core.c
@@ -101,6 +111,7 @@ endif(BUILD_AD936X_PRINTF_DEBUG)
 
 target_include_directories(ad936x PUBLIC
     ${CMAKE_SOURCE_DIR}/include
+    ${LIBAD936X_NOOS_INCLUDE_DIR}
 
     ${LIBAD936X_PLATFORM_DIR}
     ${LIBAD936X_UPSTREAM_BUILD_DIR}
@@ -160,9 +171,9 @@ set(LIBAD936X_UPSTREAM_FILES
     ad9361_api.c
     ad9361_api.h
     ad9361_conv.c
+    ad9361_util.c
+    ad9361_util.h
     common.h
-    util.c
-    util.h
 )
 
 foreach(cpfile IN ITEMS ${LIBAD936X_UPSTREAM_FILES})
@@ -175,12 +186,10 @@ endforeach(cpfile)
 
 # Patch the upstream files
 set(LIBAD936X_PATCHES
-    0001-0bba46e-nuand-modifications.patch
-    0002-0bba46e-pr-561.patch
-    0003-0bba46e-pr-573.patch
-    0004-0bba46e-pr-598.patch
-    0005-0bba46e-rm-ad9361_parse_fir.patch
-    0006-0bba46e-compilefix.patch
+    0001-ba04e29-nuand-modifications.patch
+    0002-ba04e29-min-carrier-freq.patch
+    0003-ba04e29-rm-ad9361_parse_fir.patch
+    0004-ba04e29-rm-ad9361_post_setup.patch
 )
 
 find_package(Patcher REQUIRED)

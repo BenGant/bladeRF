@@ -21,9 +21,6 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     /* Device selection */
     ID_AD9361,      // AD9361 RF Agile Transceiver                                      // dev_sel
 
-    /* Identification number */
-    0,              // Chip ID 0                                                        // id_no
-
     /* Reference Clock */
     38400000UL,     // RefClk = 38.4 MHz                                                // reference_clk_rate
 
@@ -57,6 +54,7 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     /* LO Control */
     2400000000UL,   // DEFAULT                                                          // rx_synthesizer_frequency_hz *** adi,rx-synthesizer-frequency-hz
     2400000000UL,   // DEFAULT                                                          // tx_synthesizer_frequency_hz *** adi,tx-synthesizer-frequency-hz
+    0,              // don't manage TX LO powerdown                                     // tx_lo_powerdown_managed_enable *** adi,tx-lo-powerdown-managed-enable
 
     /* Rate & BW Control */
     { 983040000, 245760000, 122880000, 61440000, 30720000, 30720000 },  // DEFAULT      // uint32_t rx_path_clock_frequencies[6] *** adi,rx-path-clock-frequencies
@@ -89,6 +87,7 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     704,            // magic AGC setting, see AD9361 docs                               // gc_lmt_overload_low_thresh *** adi,gc-lmt-overload-low-thresh
     24,             // magic AGC setting, see AD9361 docs                               // gc_low_power_thresh *** adi,gc-low-power-thresh
     15,             // magic AGC setting, see AD9361 docs                               // gc_max_dig_gain *** adi,gc-max-dig-gain
+    0,              // don't use RX FIR output for dec power measurement                // gc_use_rx_fir_out_for_dec_pwr_meas_enable *** adi,gc-use-rx-fir-out-for-dec-pwr-meas-enable
 
     /* Gain MGC Control */
     2,              // N/A when mgc_rx(1,2)_ctrl_inp_enable = 0                         // mgc_dec_gain_step *** adi,mgc-dec-gain-step
@@ -130,8 +129,7 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     5,              // magic AGC setting, see AD9361 docs                               // fagc_lp_thresh_increment_time ***  adi,fagc-lp-thresh-increment-time
     1,              // magic AGC setting, see AD9361 docs                               // fagc_lp_thresh_increment_steps ***  adi,fagc-lp-thresh-increment-steps
 
-    /* Fast AGC - Lock Level */
-    10,             // magic AGC setting, see AD9361 docs                               // fagc_lock_level ***  adi,fagc-lock-level
+    /* Fast AGC - Lock Level (Lock Level is set via slow AGC inner high threshold) */
     1,              // magic AGC setting, see AD9361 docs                               // fagc_lock_level_lmt_gain_increase_en ***  adi,fagc-lock-level-lmt-gain-increase-enable
     5,              // magic AGC setting, see AD9361 docs                               // fagc_lock_level_gain_increase_upper_limit ***  adi,fagc-lock-level-gain-increase-upper-limit
 
@@ -158,6 +156,7 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     0,              // magic AGC setting, see AD9361 docs                               // fagc_rst_gla_en_agc_pulled_high_en ***  adi,fagc-rst-gla-en-agc-pulled-high-enable
     0,              // magic AGC setting, see AD9361 docs                               // fagc_rst_gla_if_en_agc_pulled_high_mode ***  adi,fagc-rst-gla-if-en-agc-pulled-high-mode
     64,             // magic AGC setting, see AD9361 docs                               // fagc_power_measurement_duration_in_state5 ***  adi,fagc-power-measurement-duration-in-state5
+    1,              // magic AGC setting, see AD9361 docs                               // fagc_large_overload_inc_steps *** adi,fagc-adc-large-overload-inc-steps
 
     /* RSSI Control */
     1,              // settling delay on RSSI algo restart = 1 μs                       // rssi_delay *** adi,rssi-delay
@@ -245,14 +244,10 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     1,              // RX1 and RX2 are not phase-aligned                                // rx1rx2_phase_inversion_en *** adi,rx1-rx2-phase-inversion-enable
     0xFF,           // Default signal inversion mappings                                // lvds_invert1_control *** adi,lvds-invert1-control
     0x0F,           // Default signal inversion mappings                                // lvds_invert2_control *** adi,lvds-invert2-control
-    1,              // CLK_OUT drive increased by ~20%                                  // clk_out_drive
-    1,              // DATA_CLK drive increased by ~20%                                 // dataclk_drive
-    1,              // Data port drive increased by ~20%                                // data_port_drive
-    0,              // CLK_OUT minimum slew (fastest rise/fall)                         // clk_out_slew
-    0,              // DATA_CLK minimum slew (fastest rise/fall)                        // dataclk_slew
-    0,              // Data port minimum slew (fastest rise/fall)                       // data_port_slew
 
     /* GPO Control */
+    0,              // no manual GPO mode                                               // gpo_manual_mode_enable *** adi,gpo-manual-mode-enable
+    0,              // no manual GPO channels enabled                                   // gpo_manual_mode_enable_mask *** adi,gpo-manual-mode-enable-mask
     0,              // GPO0 is LOW in Sleep/Wait/Alert states                           // gpo0_inactive_state_high_enable *** adi,gpo0-inactive-state-high-enable
     0,              // GPO1 is LOW in Sleep/Wait/Alert states                           // gpo1_inactive_state_high_enable *** adi,gpo1-inactive-state-high-enable
     0,              // GPO2 is LOW in Sleep/Wait/Alert states                           // gpo2_inactive_state_high_enable *** adi,gpo2-inactive-state-high-enable
@@ -288,18 +283,25 @@ AD9361_InitParam bladerf2_rfic_init_params = {
     48,             // N/A                                                              // tx1_mon_lo_cm *** adi,txmon-1-lo-cm
     48,             // N/A                                                              // tx2_mon_lo_cm *** adi,txmon-2-lo-cm
 
-    /* GPIO definitions */
-    RFFE_CONTROL_RESET_N,   // Reset using RFFE bit 0                                   // gpio_resetb *** reset-gpios
+    /* GPIO definitions — platform_ops and extra are set at runtime in rfic_host.c */
+    { .number = RFFE_CONTROL_RESET_N },   // gpio_resetb *** reset-gpios
 
-    /* MCS Sync */
-    -1,             // Future use (MCS Sync)                                            // gpio_sync *** sync-gpios
-    -1,             // Future use (MCS Sync)                                            // gpio_cal_sw1 *** cal-sw1-gpios
-    -1,             // Future use (MCS Sync)                                            // gpio_cal_sw2 *** cal-sw2-gpios
+    /* MCS Sync — not used on bladeRF2 */
+    { .number = -1 },   // gpio_sync *** sync-gpios
+    { .number = -1 },   // gpio_cal_sw1 *** cal-sw1-gpios
+    { .number = -1 },   // gpio_cal_sw2 *** cal-sw2-gpios
+
+    /* SPI — platform_ops and extra are set at runtime in rfic_host.c */
+    { 0 },              // spi_param
 
     /* External LO clocks */
     NULL,           // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_recalc_rate)()
     NULL,           // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_round_rate)()
-    NULL            // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_set_rate)()
+    NULL,           // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_set_rate)()
+
+    /* AXI ADC/DAC init — set at runtime in rfic_host.c */
+    NULL,           // rx_adc_init (filled before ad9361_init)
+    NULL            // tx_dac_init (unused — bladeRF2 uses its own DAC core)
 };
 // clang-format on
 
@@ -308,9 +310,6 @@ AD9361_InitParam bladerf2_rfic_init_params = {
 AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     /* Device selection */
     ID_AD9361,      // AD9361 RF Agile Transceiver                                      // dev_sel
-
-    /* Identification number */
-    0,              // Chip ID 0                                                        // id_no
 
     /* Reference Clock */
     38400000UL,     // RefClk = 38.4 MHz                                                // reference_clk_rate
@@ -345,6 +344,7 @@ AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     /* LO Control */
     2400000000UL,   // DEFAULT                                                          // rx_synthesizer_frequency_hz *** adi,rx-synthesizer-frequency-hz
     2400000000UL,   // DEFAULT                                                          // tx_synthesizer_frequency_hz *** adi,tx-synthesizer-frequency-hz
+    0,              // don't manage TX LO powerdown                                     // tx_lo_powerdown_managed_enable *** adi,tx-lo-powerdown-managed-enable
 
     /* Rate & BW Control */
     { 983040000, 245760000, 122880000, 61440000, 30720000, 30720000 },  // DEFAULT      // uint32_t rx_path_clock_frequencies[6] *** adi,rx-path-clock-frequencies
@@ -377,6 +377,7 @@ AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     400,            //  magic AGC setting, see AD9361 docs                               // gc_lmt_overload_low_thresh *** adi,gc-lmt-overload-low-thresh
     40,             // magic AGC setting, see AD9361 docs                               // gc_low_power_thresh *** adi,gc-low-power-thresh
     15,             // magic AGC setting, see AD9361 docs                               // gc_max_dig_gain *** adi,gc-max-dig-gain
+    0,              // don't use RX FIR output for dec power measurement                // gc_use_rx_fir_out_for_dec_pwr_meas_enable *** adi,gc-use-rx-fir-out-for-dec-pwr-meas-enable
 
     /* Gain MGC Control */
     2,              // N/A when mgc_rx(1,2)_ctrl_inp_enable = 0                         // mgc_dec_gain_step *** adi,mgc-dec-gain-step
@@ -418,10 +419,9 @@ AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     5,              // magic AGC setting, see AD9361 docs                               // fagc_lp_thresh_increment_time ***  adi,fagc-lp-thresh-increment-time
     7,              // magic AGC setting, see AD9361 docs                               // fagc.lp_thresh_increment_steps ***  adi,fagc-lp-thresh-increment-steps
 
-    /* Fast AGC - Lock Level */
-    10,             // magic AGC setting, see AD9361 docs                               // fagc_lock_level ***  adi,fagc-lock-level
+    /* Fast AGC - Lock Level (Lock Level is set via slow AGC inner high threshold) */
     1,              // magic AGC setting, see AD9361 docs                               // fagc_lock_level_lmt_gain_increase_en ***  adi,fagc-lock-level-lmt-gain-increase-enable
-    63,              // magic AGC setting, see AD9361 docs                               // fagc_lock_level_gain_increase_upper_limit ***  adi,fagc-lock-level-gain-increase-upper-limit
+    63,             // magic AGC setting, see AD9361 docs                               // fagc_lock_level_gain_increase_upper_limit ***  adi,fagc-lock-level-gain-increase-upper-limit
 
     /* Fast AGC - Peak Detectors and Final Settling */
     1,              // magic AGC setting, see AD9361 docs                               // fagc_lpf_final_settling_steps ***  adi,fagc-lpf-final-settling-steps
@@ -446,6 +446,7 @@ AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     0,              // magic AGC setting, see AD9361 docs                               // fagc_rst_gla_en_agc_pulled_high_en ***  adi,fagc-rst-gla-en-agc-pulled-high-enable
     0,              // magic AGC setting, see AD9361 docs                               // fagc_rst_gla_if_en_agc_pulled_high_mode ***  adi,fagc-rst-gla-if-en-agc-pulled-high-mode
     64,             // magic AGC setting, see AD9361 docs                               // fagc_power_measurement_duration_in_state5 ***  adi,fagc-power-measurement-duration-in-state5
+    1,              // magic AGC setting, see AD9361 docs                               // fagc_large_overload_inc_steps *** adi,fagc-adc-large-overload-inc-steps
 
     /* RSSI Control */
     1,              // settling delay on RSSI algo restart = 1 μs                       // rssi_delay *** adi,rssi-delay
@@ -533,14 +534,10 @@ AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     1,              // RX1 and RX2 are not phase-aligned                                // rx1rx2_phase_inversion_en *** adi,rx1-rx2-phase-inversion-enable
     0xFF,           // Default signal inversion mappings                                // lvds_invert1_control *** adi,lvds-invert1-control
     0x0F,           // Default signal inversion mappings                                // lvds_invert2_control *** adi,lvds-invert2-control
-    1,              // CLK_OUT drive increased by ~20%                                  // clk_out_drive
-    1,              // DATA_CLK drive increased by ~20%                                 // dataclk_drive
-    1,              // Data port drive increased by ~20%                                // data_port_drive
-    0,              // CLK_OUT minimum slew (fastest rise/fall)                         // clk_out_slew
-    0,              // DATA_CLK minimum slew (fastest rise/fall)                        // dataclk_slew
-    0,              // Data port minimum slew (fastest rise/fall)                       // data_port_slew
 
     /* GPO Control */
+    0,              // no manual GPO mode                                               // gpo_manual_mode_enable *** adi,gpo-manual-mode-enable
+    0,              // no manual GPO channels enabled                                   // gpo_manual_mode_enable_mask *** adi,gpo-manual-mode-enable-mask
     0,              // GPO0 is LOW in Sleep/Wait/Alert states                           // gpo0_inactive_state_high_enable *** adi,gpo0-inactive-state-high-enable
     0,              // GPO1 is LOW in Sleep/Wait/Alert states                           // gpo1_inactive_state_high_enable *** adi,gpo1-inactive-state-high-enable
     0,              // GPO2 is LOW in Sleep/Wait/Alert states                           // gpo2_inactive_state_high_enable *** adi,gpo2-inactive-state-high-enable
@@ -576,18 +573,25 @@ AD9361_InitParam bladerf2_rfic_init_params_fastagc_burst = {
     48,             // N/A                                                              // tx1_mon_lo_cm *** adi,txmon-1-lo-cm
     48,             // N/A                                                              // tx2_mon_lo_cm *** adi,txmon-2-lo-cm
 
-    /* GPIO definitions */
-    RFFE_CONTROL_RESET_N,   // Reset using RFFE bit 0                                   // gpio_resetb *** reset-gpios
+    /* GPIO definitions — platform_ops and extra are set at runtime in rfic_host.c */
+    { .number = RFFE_CONTROL_RESET_N },   // gpio_resetb *** reset-gpios
 
-    /* MCS Sync */
-    -1,             // Future use (MCS Sync)                                            // gpio_sync *** sync-gpios
-    -1,             // Future use (MCS Sync)                                            // gpio_cal_sw1 *** cal-sw1-gpios
-    -1,             // Future use (MCS Sync)                                            // gpio_cal_sw2 *** cal-sw2-gpios
+    /* MCS Sync — not used on bladeRF2 */
+    { .number = -1 },   // gpio_sync *** sync-gpios
+    { .number = -1 },   // gpio_cal_sw1 *** cal-sw1-gpios
+    { .number = -1 },   // gpio_cal_sw2 *** cal-sw2-gpios
+
+    /* SPI — platform_ops and extra are set at runtime in rfic_host.c */
+    { 0 },              // spi_param
 
     /* External LO clocks */
     NULL,           // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_recalc_rate)()
     NULL,           // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_round_rate)()
-    NULL            // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_set_rate)()
+    NULL,           // Future use (RX_EXT_LO, TX_EXT_LO control)                        // (*ad9361_rfpll_ext_set_rate)()
+
+    /* AXI ADC/DAC init — set at runtime in rfic_host.c */
+    NULL,           // rx_adc_init (filled before ad9361_init)
+    NULL            // tx_dac_init (unused — bladeRF2 uses its own DAC core)
 };
 // clang-format on
 
